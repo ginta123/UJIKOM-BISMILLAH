@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Robot Controller — BBC micro:bit Web Bluetooth</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#060913',
+                            900: '#0b1942',
+                            850: '#102a6b',
+                        },
+                        limeglow: {
+                            400: '#c8f53d',
+                            500: '#b5e625',
+                        },
+                        coral: {
+                            500: '#f0543c',
+                            600: '#e11d48',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        pre, code, input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 15%, #102a6b 0%, #171d54 45%, #0b1942 78%, #091330 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* ==================== VIBRANT MULTI-LAYERED BACKGROUND ==================== */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background: linear-gradient(135deg, #091330 0%, #0b1942 35%, #102a6b 70%, #171d54 100%);
+        }
+
+        /* Futuristic Subtle Tech Dot-Grid & Radial Vignette */
+        .tech-grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(147, 197, 253, 0.22) 1.15px, transparent 1.15px),
+                linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+            background-size: 26px 26px, 78px 78px, 78px 78px;
+            mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.92) 30%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.92) 30%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+        }
+
+        .aurora-wave {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(80px);
+            mix-blend-mode: screen;
+            will-change: transform;
+        }
+
+        .orb-lime {
+            width: 460px;
+            height: 460px;
+            background: radial-gradient(circle, rgba(163, 230, 53, 0.52) 0%, rgba(52, 211, 153, 0.28) 50%, transparent 75%);
+            top: 8%;
+            left: -4%;
+            animation: floatAuroraOne 14s ease-in-out infinite alternate;
+        }
+
+        .orb-blue {
+            width: 560px;
+            height: 560px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.72) 0%, rgba(37, 99, 235, 0.35) 55%, transparent 78%);
+            bottom: -6%;
+            right: -5%;
+            animation: floatAuroraTwo 17s ease-in-out infinite alternate;
+        }
+
+        .orb-cyan {
+            width: 440px;
+            height: 440px;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.55) 0%, rgba(56, 189, 248, 0.24) 55%, transparent 78%);
+            top: 38%;
+            left: 52%;
+            animation: floatAuroraThree 15s ease-in-out infinite alternate;
+        }
+
+        .orb-violet {
+            width: 430px;
+            height: 430px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.58) 0%, rgba(99, 102, 241, 0.26) 55%, transparent 78%);
+            top: -8%;
+            right: 16%;
+            animation: floatAuroraFour 19s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatAuroraOne {
+            0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate3d(90px, -40px, 0) scale(1.14) rotate(12deg); }
+            100% { transform: translate3d(40px, 75px, 0) scale(0.96) rotate(-8deg); }
+        }
+
+        @keyframes floatAuroraTwo {
+            0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate3d(-100px, -65px, 0) scale(1.16) rotate(-14deg); }
+            100% { transform: translate3d(-35px, 45px, 0) scale(0.95) rotate(10deg); }
+        }
+
+        @keyframes floatAuroraThree {
+            0% { transform: translate3d(-50%, -50%, 0) scale(0.92); }
+            50% { transform: translate3d(-32%, -68%, 0) scale(1.18); }
+            100% { transform: translate3d(-62%, -38%, 0) scale(1.02); }
+        }
+
+        @keyframes floatAuroraFour {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(-75px, 85px, 0) scale(1.15); }
+        }
+
+        /* ==================== GLASSMORPHIC CARDS ==================== */
+        .glass-card {
+            background: linear-gradient(155deg, rgba(23, 45, 104, 0.62) 0%, rgba(11, 25, 66, 0.78) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(147, 197, 253, 0.28);
+            box-shadow: 0 24px 60px rgba(4, 10, 32, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-card-inner {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card-inner::before {
+            content: '';
+            position: absolute;
+            inset: -40%;
+            background: radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.18), transparent 55%),
+                        radial-gradient(circle at 15% 85%, rgba(200, 245, 61, 0.08), transparent 50%);
+            pointer-events: none;
+        }
+
+        /* ==================== D-PAD BUTTONS ==================== */
+        .dpad-btn {
+            background: linear-gradient(180deg, rgba(30, 58, 122, 0.68) 0%, rgba(16, 33, 78, 0.88) 100%);
+            border: 1px solid rgba(147, 197, 253, 0.25);
+            box-shadow: 0 10px 24px rgba(3, 7, 18, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.08s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+            touch-action: manipulation;
+        }
+
+        .dpad-btn:hover {
+            border-color: rgba(200, 245, 61, 0.6);
+            background: linear-gradient(180deg, rgba(38, 72, 148, 0.8) 0%, rgba(20, 42, 96, 0.92) 100%);
+        }
+
+        .dpad-btn:active,
+        .dpad-btn.is-active {
+            transform: scale(0.93);
+            border-color: #c8f53d;
+            background: linear-gradient(180deg, rgba(200, 245, 61, 0.3) 0%, rgba(132, 204, 22, 0.2) 100%);
+            box-shadow: 0 0 26px rgba(200, 245, 61, 0.42), inset 0 0 14px rgba(200, 245, 61, 0.22);
+        }
+
+        /* Center STOP Circle Button */
+        .stop-circle-btn {
+            background: radial-gradient(circle at 35% 30%, #ff6b52 0%, #e11d48 100%);
+            border: 2px solid rgba(254, 205, 211, 0.5);
+            box-shadow: 0 0 30px rgba(244, 63, 94, 0.5), inset 0 2px 5px rgba(255, 255, 255, 0.32);
+            transition: transform 0.08s ease, box-shadow 0.12s ease;
+            touch-action: manipulation;
+        }
+
+        .stop-circle-btn:hover {
+            box-shadow: 0 0 36px rgba(244, 63, 94, 0.72), inset 0 2px 5px rgba(255, 255, 255, 0.38);
+        }
+
+        .stop-circle-btn:active,
+        .stop-circle-btn.is-active {
+            transform: scale(0.91);
+            box-shadow: 0 0 42px rgba(240, 84, 60, 0.9);
+        }
+
+        /* Emergency Stop Full Bar */
+        .estop-btn {
+            background: linear-gradient(90deg, #f43f5e 0%, #e11d48 50%, #f43f5e 100%);
+            background-size: 200% auto;
+            border: 1px solid rgba(254, 202, 202, 0.45);
+            box-shadow: 0 10px 28px rgba(225, 29, 72, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transition: transform 0.08s ease, box-shadow 0.15s ease, background-position 0.3s ease;
+        }
+
+        .estop-btn:hover {
+            background-position: right center;
+            box-shadow: 0 12px 34px rgba(244, 63, 94, 0.58);
+        }
+
+        .estop-btn:active,
+        .estop-btn.is-active {
+            transform: scale(0.98);
+            box-shadow: 0 0 38px rgba(244, 63, 94, 0.9);
+        }
+
+        /* Shake Animation for Error Banner */
+        @keyframes shakeBanner {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .animate-shake {
+            animation: shakeBanner 0.35s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-limeglow-400 selection:text-navy-950">
+
+    <!-- ==================== VIBRANT FLOATING AURORA & PARTICLE BACKGROUND ==================== -->
+    <div class="ambient-canvas" aria-hidden="true">
+        <div class="aurora-wave orb-lime"></div>
+        <div class="aurora-wave orb-blue"></div>
+        <div class="aurora-wave orb-cyan"></div>
+        <div class="aurora-wave orb-violet"></div>
+        <div class="tech-grid-overlay"></div>
+        <canvas id="particleCanvas" class="absolute inset-0 w-full h-full"></canvas>
+    </div>
+
+    <!-- ==================== TOP NAVBAR ==================== -->
+    <header class="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-limeglow-400 text-navy-950 flex items-center justify-center shadow-[0_0_20px_rgba(200,245,61,0.45)]">
+                <i data-lucide="bot" class="w-5 h-5 stroke-[2.4]"></i>
+            </div>
+            <span class="font-bold text-sm sm:text-base tracking-tight text-white">Robot Controller</span>
+        </div>
+
+        <!-- Right Controls: Mode Simulasi Pill & Tutorial Button -->
+        <div class="flex items-center gap-2 sm:gap-2.5">
+            <button id="btnSimMode" onclick="toggleSimulationMode()"
+                class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-900/80 hover:bg-navy-850 border border-blue-400/30 text-xs font-medium text-slate-200 transition backdrop-blur-md">
+                <span id="simDot" class="w-2 h-2 rounded-full bg-slate-400 transition-colors"></span>
+                <span>Mode Simulasi</span>
+            </button>
+
+            <button onclick="openTutorialModal()"
+                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-950/70 hover:bg-blue-900/75 border border-blue-400/35 text-xs font-semibold text-blue-100 transition backdrop-blur-md">
+                <i data-lucide="code-2" class="w-3.5 h-3.5 text-limeglow-400"></i>
+                <span class="hidden sm:inline">Tutorial & Kode</span>
+                <span class="sm:hidden">Kode</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== HERO HEADER ==================== -->
+    <section class="relative z-10 text-center px-4 pt-3 pb-5 sm:pt-5 sm:pb-6 max-w-2xl mx-auto">
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+            Kendalikan robotmu
+            <span class="block bg-gradient-to-r from-limeglow-400 via-emerald-300 to-cyan-300 bg-clip-text text-transparent font-extrabold">
+                secara nirkabel
+            </span>
+        </h1>
+        <p class="mt-2 text-xs sm:text-sm text-blue-200/80 font-medium">
+            BBC micro:bit <span class="mx-1.5 text-blue-400/60">•</span> Web Bluetooth API <span class="mx-1.5 text-blue-400/60">•</span> Kontrol Presisi
+        </p>
+        <div class="mt-3.5 flex justify-center">
+            <button onclick="openTutorialModal()"
+                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-950/75 hover:bg-blue-900/85 border border-blue-400/35 text-[11px] font-bold tracking-wider uppercase text-blue-100 shadow-lg transition active:scale-95">
+                <i data-lucide="book-open" class="w-3.5 h-3.5 text-limeglow-400"></i>
+                <span>LIHAT TUTORIAL</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== MAIN CONTROLLER CONTENT ==================== -->
+    <main class="relative z-10 flex-1 w-full max-w-2xl mx-auto px-3 sm:px-5 pb-10 flex flex-col gap-4">
+
+        <!-- CARD 1: KONEKSI MICRO:BIT BLUETOOTH & STATUS -->
+        <section class="glass-card glass-card-inner rounded-3xl p-4 sm:p-5">
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+                <!-- Left: Status & Perintah Terakhir -->
+                <div class="space-y-2.5">
+                    <div id="connStatusPill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-navy-950/80 border border-blue-400/25 text-xs font-medium">
+                        <span id="connStatusDot" class="w-2.5 h-2.5 rounded-full bg-coral-500 animate-pulse"></span>
+                        <span id="connStatusText" class="text-slate-100">Status: Terputus</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs text-blue-200/80 pl-1">
+                        <span>Perintah Terakhir:</span>
+                        <span id="lastCmdBadge" class="inline-flex items-center justify-center min-w-[30px] px-2 py-0.5 rounded-md bg-navy-950/90 border border-blue-400/35 font-mono font-bold text-limeglow-400">
+                            -
+                        </span>
+                        <span id="lastCmdLabel" class="text-[11px] text-blue-300/70 font-mono"></span>
+                    </div>
+                </div>
+
+                <!-- Right: Connect & Disconnect Pill Buttons -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btnConnect" onclick="connectMicrobit()"
+                        class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-limeglow-400 hover:bg-limeglow-500 text-navy-950 font-bold text-xs sm:text-sm shadow-[0_0_24px_rgba(200,245,61,0.4)] transition active:scale-95">
+                        <i data-lucide="bluetooth" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span>Connect micro:bit</span>
+                    </button>
+
+                    <button id="btnDisconnect" onclick="disconnectMicrobit()" disabled
+                        class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-navy-950/70 border border-slate-700/70 text-slate-500 font-semibold text-xs sm:text-sm transition disabled:cursor-not-allowed">
+                        <span>Disconnect</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Helper Browser Info -->
+            <div class="relative z-10 mt-3.5 pt-3 border-t border-blue-400/20 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-200/75">
+                <span>Gunakan Chrome atau Edge. micro:bit harus menjalankan Bluetooth UART Service.</span>
+                <button id="btnHoldToggle" onclick="toggleHoldBehavior()" class="text-blue-300 hover:text-limeglow-400 font-mono text-[11px] underline decoration-blue-400/40 underline-offset-2 transition">
+                    Mode Tahan: Auto-Stop ON
+                </button>
+            </div>
+        </section>
+
+        <!-- CARD 2: PANEL NAVIGASI ROBOT (KARTU GLASSMORPHIC BERSIH) -->
+        <section class="glass-card glass-card-inner rounded-3xl p-4 sm:p-6">
+            <div class="relative z-10">
+
+                <!-- Header Kartu -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-0.5 bg-limeglow-400 rounded-full"></span>
+                        <span class="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-limeglow-400">NAVIGASI ROBOT</span>
+                    </div>
+                    <span id="deviceHeaderName" class="text-[11px] sm:text-xs text-blue-200/75 font-medium truncate max-w-[180px] sm:max-w-none">Belum ada perangkat</span>
+                </div>
+
+                <!-- Tombol Penuh Lebar: EMERGENCY STOP (E-STOP) -->
+                <button id="btnEstop" onclick="triggerEmergencyStop()"
+                    class="estop-btn w-full py-3.5 px-4 rounded-2xl flex items-center justify-between text-white font-extrabold text-xs sm:text-sm tracking-wide cursor-pointer mb-6">
+                    <span class="w-16 hidden sm:inline-block"></span>
+                    <span class="flex items-center justify-center gap-2 mx-auto">
+                        <i data-lucide="alert-octagon" class="w-5 h-5 stroke-[2.5]"></i>
+                        <span>EMERGENCY STOP (E-STOP)</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-black/30 border border-white/25 font-mono text-[10px] font-bold tracking-wider">
+                        SPACE / ESC
+                    </span>
+                </button>
+
+                <!-- Area Tengah Kartu: Lingkaran Dekoratif Halus + Susunan D-Pad 5 Tombol Klasik -->
+                <div class="relative flex items-center justify-center py-3 sm:py-4">
+                    <!-- Lingkaran Dekoratif Halus di Belakang D-Pad -->
+                    <div class="absolute w-[240px] h-[240px] sm:w-[276px] sm:h-[276px] rounded-full border border-blue-300/15 bg-blue-500/[0.04] pointer-events-none"></div>
+                    <div class="absolute w-[170px] h-[170px] sm:w-[196px] sm:h-[196px] rounded-full border border-dashed border-limeglow-400/15 pointer-events-none"></div>
+
+                    <!-- Grid D-Pad 3x3 (5 Tombol: MAJU, KIRI, STOP, KANAN, MUNDUR) -->
+                    <div class="relative z-10 grid grid-cols-3 gap-3 sm:gap-4 items-center justify-items-center">
+                        <div></div>
+
+                        <!-- ATAS: MAJU (F) -->
+                        <button id="btn-F" data-cmd="F" data-label="Maju"
+                            class="dpad-btn w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center gap-1 text-white cursor-pointer">
+                            <i data-lucide="arrow-up" class="w-5 h-5 sm:w-6 sm:h-6 text-limeglow-400 stroke-[2.6]"></i>
+                            <span class="text-[11px] sm:text-xs font-extrabold tracking-wider">MAJU</span>
+                            <span class="px-2 py-0.5 rounded bg-navy-950/80 border border-blue-400/25 font-mono text-[10px] font-bold text-limeglow-400 leading-none">F</span>
+                        </button>
+
+                        <div></div>
+
+                        <!-- KIRI: KIRI (L) -->
+                        <button id="btn-L" data-cmd="L" data-label="Kiri"
+                            class="dpad-btn w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center gap-1 text-white cursor-pointer">
+                            <i data-lucide="arrow-left" class="w-5 h-5 sm:w-6 sm:h-6 text-limeglow-400 stroke-[2.6]"></i>
+                            <span class="text-[11px] sm:text-xs font-extrabold tracking-wider">KIRI</span>
+                            <span class="px-2 py-0.5 rounded bg-navy-950/80 border border-blue-400/25 font-mono text-[10px] font-bold text-limeglow-400 leading-none">L</span>
+                        </button>
+
+                        <!-- TENGAH: TOMBOL BULAT MERAH STOP (S) -->
+                        <button id="btn-S" data-cmd="S" data-label="Stop"
+                            class="stop-circle-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center gap-1 text-white cursor-pointer">
+                            <span class="text-xs sm:text-sm font-black tracking-wider">STOP</span>
+                            <span class="px-2 py-0.5 rounded bg-black/30 border border-white/30 font-mono text-[10px] font-bold text-white leading-none">S</span>
+                        </button>
+
+                        <!-- KANAN: KANAN (R) -->
+                        <button id="btn-R" data-cmd="R" data-label="Kanan"
+                            class="dpad-btn w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center gap-1 text-white cursor-pointer">
+                            <i data-lucide="arrow-right" class="w-5 h-5 sm:w-6 sm:h-6 text-limeglow-400 stroke-[2.6]"></i>
+                            <span class="text-[11px] sm:text-xs font-extrabold tracking-wider">KANAN</span>
+                            <span class="px-2 py-0.5 rounded bg-navy-950/80 border border-blue-400/25 font-mono text-[10px] font-bold text-limeglow-400 leading-none">R</span>
+                        </button>
+
+                        <div></div>
+
+                        <!-- BAWAH: MUNDUR (B) -->
+                        <button id="btn-B" data-cmd="B" data-label="Mundur"
+                            class="dpad-btn w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex flex-col items-center justify-center gap-1 text-white cursor-pointer">
+                            <i data-lucide="arrow-down" class="w-5 h-5 sm:w-6 sm:h-6 text-limeglow-400 stroke-[2.6]"></i>
+                            <span class="text-[11px] sm:text-xs font-extrabold tracking-wider">MUNDUR</span>
+                            <span class="px-2 py-0.5 rounded bg-navy-950/80 border border-blue-400/25 font-mono text-[10px] font-bold text-limeglow-400 leading-none">B</span>
+                        </button>
+
+                        <div></div>
+                    </div>
+                </div>
+
+                <!-- Banner Notifikasi / Error Dinamis di Bawah Kartu -->
+                <div class="mt-5">
+                    <div id="feedbackBanner"
+                        class="w-full py-2.5 px-4 rounded-2xl bg-navy-950/80 border border-blue-400/25 text-center text-xs font-medium text-blue-200/80 transition-all">
+                        Siap menerima perintah navigasi (Keyboard: W/A/S/D atau Panah • Space untuk Stop)
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL TUTORIAL & KODE MAKECODE ==================== -->
+    <div id="tutorialModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-blue-400/35">
+            <div class="flex items-center justify-between pb-3 border-b border-blue-400/20">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-limeglow-400 text-navy-950 flex items-center justify-center">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="font-bold text-sm sm:text-base text-white">Setup Bluetooth UART micro:bit</h2>
+                </div>
+                <button onclick="closeTutorialModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-3.5 space-y-3 text-xs text-slate-200 leading-relaxed">
+                <p>1. Buka <span class="text-limeglow-400 font-semibold">makecode.microbit.org</span>, lalu tambahkan ekstensi <strong>Bluetooth</strong>.</p>
+                <p>2. Buka <strong>Project Settings</strong> (ikon roda gigi) dan aktifkan <strong>No Pairing Required</strong> agar koneksi Web Bluetooth berjalan mulus.</p>
+                <p>3. Tempel kode berikut di tab <strong>JavaScript</strong> MakeCode dan sesuaikan blok motor robotmu:</p>
+
+                <div class="relative">
+                    <pre id="makecodeSnippet" class="p-3.5 rounded-2xl bg-navy-950/95 border border-blue-400/25 font-mono text-[11px] text-limeglow-400 overflow-x-auto leading-relaxed">let cmd = ""
+bluetooth.startUartService()
+basic.showIcon(IconNames.Happy)
+
+bluetooth.onBluetoothConnected(function () {
+    basic.showIcon(IconNames.Yes)
+})
+
+bluetooth.onBluetoothDisconnected(function () {
+    basic.showIcon(IconNames.No)
+})
+
+bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    cmd = bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))
+    if (cmd == "F") {
+        // Robot Maju
+        basic.showArrow(ArrowNames.North)
+    } else if (cmd == "B") {
+        // Robot Mundur
+        basic.showArrow(ArrowNames.South)
+    } else if (cmd == "L") {
+        // Belok Kiri
+        basic.showArrow(ArrowNames.West)
+    } else if (cmd == "R") {
+        // Belok Kanan
+        basic.showArrow(ArrowNames.East)
+    } else if (cmd == "S") {
+        // Berhenti / E-Stop
+        basic.showIcon(IconNames.SmallSquare)
+    }
+})</pre>
+                    <button id="btnCopyCode" onclick="copyMakeCode()"
+                        class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-blue-900/85 hover:bg-blue-800 border border-blue-400/35 text-[11px] font-semibold text-white flex items-center gap-1 transition">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Salin Kode</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+                <button onclick="closeTutorialModal()"
+                    class="px-5 py-2 rounded-full bg-limeglow-400 hover:bg-limeglow-500 text-navy-950 font-bold text-xs transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT CONTROLLER & WEB BLUETOOTH ==================== -->
+    <script>
+        lucide.createIcons();
+
+        // ==================== OFFICIAL BBC MICRO:BIT UART UUIDS ====================
+        const MICROBIT_UART_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+        const MICROBIT_RX_CHAR_UUID      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+        const MICROBIT_TX_CHAR_UUID      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+        // Application State
+        let bleDevice = null;
+        let bleServer = null;
+        let writableCharacteristic = null;
+        let notifyCharacteristic = null;
+        let isConnected = false;
+        let isSimulationMode = false;
+        let holdToMoveAutoStop = true;
+        let activeHoldCmd = null;
+
+        // Antrean write agar tidak terjadi "GATT operation already in progress"
+        let gattWriteQueue = Promise.resolve();
+
+        const COMMAND_NAMES = {
+            'F': 'Maju',
+            'B': 'Mundur',
+            'L': 'Kiri',
+            'R': 'Kanan',
+            'S': 'Stop'
+        };
+
+        // ==================== WEB BLUETOOTH CONNECT / DISCONNECT ====================
+        async function connectMicrobit() {
+            if (!navigator.bluetooth) {
+                setFeedbackBanner('Error: Browser tidak mendukung Web Bluetooth. Gunakan Chrome atau Edge!', 'error');
+                return;
+            }
+
+            try {
+                updateStatusUI('connecting', 'Status: Memindai...');
+                setFeedbackBanner('Pilih perangkat BBC micro:bit pada jendela pop-up browser...', 'info');
+
+                bleDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ namePrefix: 'BBC micro:bit' }],
+                    optionalServices: [MICROBIT_UART_SERVICE_UUID]
+                });
+
+                bleDevice.addEventListener('gattserverdisconnected', handleDisconnected);
+
+                updateStatusUI('connecting', 'Status: Menghubungkan...');
+                bleServer = await bleDevice.gatt.connect();
+
+                const uartService = await bleServer.getPrimaryService(MICROBIT_UART_SERVICE_UUID);
+                const characteristics = await uartService.getCharacteristics();
+
+                writableCharacteristic = null;
+                notifyCharacteristic = null;
+
+                for (const char of characteristics) {
+                    if (char.properties.write || char.properties.writeWithoutResponse) {
+                        writableCharacteristic = char;
+                    }
+                    if (char.properties.notify) {
+                        notifyCharacteristic = char;
+                    }
+                }
+
+                if (!writableCharacteristic) {
+                    writableCharacteristic = await uartService.getCharacteristic(MICROBIT_RX_CHAR_UUID);
+                }
+
+                if (notifyCharacteristic) {
+                    try {
+                        await notifyCharacteristic.startNotifications();
+                    } catch (e) {
+                        console.warn('Notifikasi UART opsional dilewati:', e);
+                    }
+                }
+
+                isConnected = true;
+                const devName = bleDevice.name || 'BBC micro:bit';
+                updateStatusUI('connected', `Terhubung: ${devName}`, devName);
+                setFeedbackBanner(`Berhasil terhubung ke ${devName}! Robot siap dikendalikan.`, 'success');
+
+            } catch (err) {
+                isConnected = false;
+                updateStatusUI(isSimulationMode ? 'simulation' : 'disconnected');
+                if (err.name === 'NotFoundError') {
+                    setFeedbackBanner('Pemindaian Bluetooth dibatalkan.', 'info');
+                } else {
+                    setFeedbackBanner(`Gagal terhubung: ${err.message}`, 'error');
+                }
+            }
+        }
+
+        function disconnectMicrobit() {
+            if (bleDevice && bleDevice.gatt.connected) {
+                bleDevice.gatt.disconnect();
+            } else {
+                handleDisconnected();
+            }
+        }
+
+        function handleDisconnected() {
+            isConnected = false;
+            writableCharacteristic = null;
+            notifyCharacteristic = null;
+            activeHoldCmd = null;
+            updateStatusUI(isSimulationMode ? 'simulation' : 'disconnected');
+            setFeedbackBanner('Koneksi Bluetooth micro:bit terputus.', 'error');
+        }
+
+        // ==================== MODE SIMULASI & HOLD TOGGLE ====================
+        function toggleSimulationMode() {
+            isSimulationMode = !isSimulationMode;
+            const btn = document.getElementById('btnSimMode');
+            const dot = document.getElementById('simDot');
+
+            if (isSimulationMode) {
+                btn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-400/15 border border-cyan-300/60 text-xs font-semibold text-cyan-200 transition backdrop-blur-md shadow-[0_0_16px_rgba(6,182,212,0.25)]';
+                dot.className = 'w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]';
+                if (!isConnected) {
+                    updateStatusUI('simulation');
+                }
+                setFeedbackBanner('Mode Simulasi aktif! Kamu bisa menguji tombol tanpa perangkat fisik.', 'success');
+            } else {
+                btn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-900/80 hover:bg-navy-850 border border-blue-400/30 text-xs font-medium text-slate-200 transition backdrop-blur-md';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                if (!isConnected) {
+                    updateStatusUI('disconnected');
+                    setFeedbackBanner('Mode Simulasi dimatikan. Hubungkan Bluetooth untuk mengendalikan robot.', 'info');
+                }
+            }
+        }
+
+        function toggleHoldBehavior() {
+            holdToMoveAutoStop = !holdToMoveAutoStop;
+            const label = document.getElementById('btnHoldToggle');
+            label.textContent = holdToMoveAutoStop ? 'Mode Tahan: Auto-Stop ON' : 'Mode Klik: Auto-Stop OFF';
+        }
+
+        // ==================== UI STATE UPDATER ====================
+        function updateStatusUI(mode, customText = '', deviceName = 'Belum ada perangkat') {
+            const dot = document.getElementById('connStatusDot');
+            const text = document.getElementById('connStatusText');
+            const headerName = document.getElementById('deviceHeaderName');
+            const btnConnect = document.getElementById('btnConnect');
+            const btnDisconnect = document.getElementById('btnDisconnect');
+
+            if (mode === 'connected') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-limeglow-400 shadow-[0_0_10px_#c8f53d]';
+                text.textContent = customText;
+                text.className = 'text-limeglow-400 font-semibold';
+                headerName.textContent = deviceName;
+                headerName.className = 'text-xs text-limeglow-400 font-semibold';
+
+                btnConnect.disabled = true;
+                btnConnect.classList.add('opacity-50', 'cursor-not-allowed');
+                btnDisconnect.disabled = false;
+                btnDisconnect.className = 'flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-coral-500 hover:bg-coral-600 text-white font-bold text-xs sm:text-sm shadow-[0_0_20px_rgba(240,84,60,0.4)] transition active:scale-95';
+            } else if (mode === 'connecting') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+                text.textContent = customText;
+                text.className = 'text-amber-300 font-medium';
+            } else if (mode === 'simulation') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]';
+                text.textContent = 'Mode Simulasi Aktif';
+                text.className = 'text-cyan-200 font-semibold';
+                headerName.textContent = 'Simulasi Siap';
+                headerName.className = 'text-xs text-cyan-200 font-medium';
+
+                btnConnect.disabled = false;
+                btnConnect.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnDisconnect.disabled = true;
+                btnDisconnect.className = 'flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-navy-950/70 border border-slate-700/70 text-slate-500 font-semibold text-xs sm:text-sm transition disabled:cursor-not-allowed';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-coral-500 animate-pulse';
+                text.textContent = 'Status: Terputus';
+                text.className = 'text-slate-100';
+                headerName.textContent = 'Belum ada perangkat';
+                headerName.className = 'text-xs text-blue-200/75 font-medium';
+
+                btnConnect.disabled = false;
+                btnConnect.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnDisconnect.disabled = true;
+                btnDisconnect.className = 'flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-navy-950/70 border border-slate-700/70 text-slate-500 font-semibold text-xs sm:text-sm transition disabled:cursor-not-allowed';
+            }
+        }
+
+        function setFeedbackBanner(message, type = 'info') {
+            const banner = document.getElementById('feedbackBanner');
+            banner.textContent = message;
+
+            banner.classList.remove('animate-shake');
+            void banner.offsetWidth;
+
+            if (type === 'error') {
+                banner.className = 'w-full py-2.5 px-4 rounded-2xl bg-rose-950/85 border border-coral-500/65 text-center text-xs font-semibold text-rose-200 shadow-[0_0_22px_rgba(244,63,94,0.28)] animate-shake transition-all';
+            } else if (type === 'success') {
+                banner.className = 'w-full py-2.5 px-4 rounded-2xl bg-limeglow-400/12 border border-limeglow-400/45 text-center text-xs font-semibold text-limeglow-400 transition-all';
+            } else {
+                banner.className = 'w-full py-2.5 px-4 rounded-2xl bg-navy-950/80 border border-blue-400/25 text-center text-xs font-medium text-blue-200/80 transition-all';
+            }
+        }
+
+        // ==================== SEND ROBOT COMMAND ====================
+        function dispatchRobotCommand(cmd, isEmergency = false) {
+            if (!isConnected && !isSimulationMode) {
+                setFeedbackBanner("Error: Aktifkan 'Mode Simulasi' atau Hubungkan Bluetooth terlebih dahulu!", 'error');
+                return false;
+            }
+
+            const badge = document.getElementById('lastCmdBadge');
+            const label = document.getElementById('lastCmdLabel');
+            badge.textContent = cmd;
+            label.textContent = isEmergency ? '(E-STOP)' : `(${COMMAND_NAMES[cmd] || cmd})`;
+
+            if (isConnected && writableCharacteristic) {
+                const encoder = new TextEncoder();
+                const payload = encoder.encode(`${cmd}\n`);
+
+                gattWriteQueue = gattWriteQueue.then(async () => {
+                    try {
+                        if (writableCharacteristic.properties.writeWithoutResponse) {
+                            await writableCharacteristic.writeValueWithoutResponse(payload);
+                        } else {
+                            await writableCharacteristic.writeValue(payload);
+                        }
+                    } catch (err) {
+                        setFeedbackBanner(`Gagal mengirim perintah "${cmd}": ${err.message}`, 'error');
+                    }
+                });
+
+                setFeedbackBanner(
+                    isEmergency
+                        ? 'EMERGENCY STOP dikirim ke micro:bit! (S)'
+                        : `Terkirim ke micro:bit: ${cmd} (${COMMAND_NAMES[cmd] || cmd})`,
+                    isEmergency ? 'error' : 'success'
+                );
+            } else if (isSimulationMode) {
+                setFeedbackBanner(
+                    isEmergency
+                        ? '[SIMULASI] EMERGENCY STOP diaktifkan! (S)'
+                        : `[SIMULASI] Perintah dikirim: ${cmd} (${COMMAND_NAMES[cmd] || cmd})`,
+                    isEmergency ? 'error' : 'success'
+                );
+            }
+
+            return true;
+        }
+
+        function triggerEmergencyStop() {
+            activeHoldCmd = null;
+            document.querySelectorAll('.dpad-btn').forEach(b => b.classList.remove('is-active'));
+            const estopBtn = document.getElementById('btnEstop');
+            estopBtn.classList.add('is-active');
+            setTimeout(() => estopBtn.classList.remove('is-active'), 180);
+
+            dispatchRobotCommand('S', true);
+        }
+
+        // ==================== SETUP D-PAD 5 TOMBOL KLASIK ====================
+        function initControls() {
+            const directions = ['F', 'B', 'L', 'R'];
+
+            directions.forEach(cmd => {
+                const btn = document.getElementById(`btn-${cmd}`);
+                if (!btn) return;
+
+                const onPress = (e) => {
+                    e.preventDefault();
+                    if (activeHoldCmd === cmd) return;
+                    btn.classList.add('is-active');
+                    const ok = dispatchRobotCommand(cmd);
+                    if (ok) {
+                        activeHoldCmd = cmd;
+                    } else {
+                        setTimeout(() => btn.classList.remove('is-active'), 160);
+                    }
+                };
+
+                const onRelease = (e) => {
+                    e.preventDefault();
+                    btn.classList.remove('is-active');
+                    if (activeHoldCmd === cmd) {
+                        activeHoldCmd = null;
+                        if (holdToMoveAutoStop) {
+                            dispatchRobotCommand('S');
+                        }
+                    }
+                };
+
+                btn.addEventListener('touchstart', onPress, { passive: false });
+                btn.addEventListener('touchend', onRelease, { passive: false });
+                btn.addEventListener('touchcancel', onRelease, { passive: false });
+
+                btn.addEventListener('mousedown', onPress);
+                btn.addEventListener('mouseup', onRelease);
+                btn.addEventListener('mouseleave', () => {
+                    if (activeHoldCmd === cmd) {
+                        btn.classList.remove('is-active');
+                        activeHoldCmd = null;
+                        if (holdToMoveAutoStop) dispatchRobotCommand('S');
+                    }
+                });
+            });
+
+            // Center STOP Circle Button (S)
+            const stopBtn = document.getElementById('btn-S');
+            const handleStopClick = (e) => {
+                e.preventDefault();
+                activeHoldCmd = null;
+                document.querySelectorAll('.dpad-btn').forEach(b => b.classList.remove('is-active'));
+                stopBtn.classList.add('is-active');
+                dispatchRobotCommand('S');
+                setTimeout(() => stopBtn.classList.remove('is-active'), 180);
+            };
+            stopBtn.addEventListener('touchstart', handleStopClick, { passive: false });
+            stopBtn.addEventListener('mousedown', handleStopClick);
+        }
+
+        // ==================== KEYBOARD SHORTCUTS (WASD / ARROWS / SPACE / ESC) ====================
+        const activeKeys = new Set();
+
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+            const key = e.key.toLowerCase();
+            if (activeKeys.has(key)) return;
+            activeKeys.add(key);
+
+            if (key === 'w' || key === 'arrowup') {
+                e.preventDefault();
+                document.getElementById('btn-F').classList.add('is-active');
+                dispatchRobotCommand('F');
+            } else if (key === 's' || key === 'arrowdown') {
+                e.preventDefault();
+                document.getElementById('btn-B').classList.add('is-active');
+                dispatchRobotCommand('B');
+            } else if (key === 'a' || key === 'arrowleft') {
+                e.preventDefault();
+                document.getElementById('btn-L').classList.add('is-active');
+                dispatchRobotCommand('L');
+            } else if (key === 'd' || key === 'arrowright') {
+                e.preventDefault();
+                document.getElementById('btn-R').classList.add('is-active');
+                dispatchRobotCommand('R');
+            } else if (e.code === 'Space' || e.key === 'Escape') {
+                e.preventDefault();
+                triggerEmergencyStop();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            activeKeys.delete(key);
+
+            const keyToCmd = {
+                'w': 'F', 'arrowup': 'F',
+                's': 'B', 'arrowdown': 'B',
+                'a': 'L', 'arrowleft': 'L',
+                'd': 'R', 'arrowright': 'R'
+            };
+
+            const cmd = keyToCmd[key];
+            if (cmd) {
+                document.getElementById(`btn-${cmd}`).classList.remove('is-active');
+                if (holdToMoveAutoStop) {
+                    dispatchRobotCommand('S');
+                }
+            }
+        });
+
+        // ==================== TUTORIAL MODAL & COPY CODE ====================
+        function openTutorialModal() {
+            document.getElementById('tutorialModal').classList.remove('hidden');
+        }
+
+        function closeTutorialModal() {
+            document.getElementById('tutorialModal').classList.add('hidden');
+        }
+
+        function copyMakeCode() {
+            const snippet = document.getElementById('makecodeSnippet').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = snippet;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('btnCopyCode');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-limeglow-400"></i><span class="text-limeglow-400">Tersalin!</span>`;
+            lucide.createIcons();
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }, 1800);
+        }
+
+        // ==================== LUMINOUS FLOATING PARTICLES CANVAS ====================
+        function initParticleBackground() {
+            const canvas = document.getElementById('particleCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width = 0;
+            let height = 0;
+            let particles = [];
+
+            const palette = [
+                'rgba(200, 245, 61, ', // Neon Lime
+                'rgba(6, 182, 212, ',   // Electric Cyan
+                'rgba(139, 92, 246, ',  // Soft Violet
+                'rgba(224, 242, 254, '  // Crisp Ice White
+            ];
+
+            function resizeCanvas() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                const count = Math.min(55, Math.max(24, Math.floor((width * height) / 24000)));
+                particles = Array.from({ length: count }, () => createParticle(true));
+            }
+
+            function createParticle(randomY = false) {
+                return {
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : height + 20,
+                    radius: Math.random() * 2.6 + 0.9,
+                    speedY: -(Math.random() * 0.45 + 0.15),
+                    speedX: (Math.random() - 0.5) * 0.3,
+                    alpha: Math.random() * 0.55 + 0.2,
+                    pulseSpeed: Math.random() * 0.02 + 0.008,
+                    phase: Math.random() * Math.PI * 2,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                };
+            }
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, width, height);
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    p.x += p.speedX;
+                    p.y += p.speedY;
+                    p.phase += p.pulseSpeed;
+
+                    if (p.y < -20 || p.x < -20 || p.x > width + 20) {
+                        particles[i] = createParticle(false);
+                        continue;
+                    }
+
+                    const currentAlpha = Math.max(0.08, p.alpha + Math.sin(p.phase) * 0.18);
+
+                    const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 4);
+                    gradient.addColorStop(0, `${p.color}${currentAlpha})`);
+                    gradient.addColorStop(1, `${p.color}0)`);
+
+                    ctx.beginPath();
+                    ctx.fillStyle = gradient;
+                    ctx.arc(p.x, p.y, p.radius * 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.fillStyle = `${p.color}${Math.min(0.95, currentAlpha + 0.35)})`;
+                    ctx.arc(p.x, p.y, p.radius * 0.85, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dx = p.x - p2.x;
+                        const dy = p.y - p2.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < 115) {
+                            ctx.beginPath();
+                            ctx.strokeStyle = `rgba(147, 197, 253, ${(1 - dist / 115) * 0.16})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                requestAnimationFrame(animateParticles);
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            animateParticles();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initControls();
+            initParticleBackground();
+        });
+    </script>
+</body>
+</html>
