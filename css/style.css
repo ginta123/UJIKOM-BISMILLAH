@@ -1,0 +1,203 @@
+* {
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+pre, code, input {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+body {
+    background: radial-gradient(circle at 20% 15%, #102a6b 0%, #171d54 45%, #0b1942 78%, #091330 100%);
+    color: #f8fafc;
+    overflow-x: hidden;
+}
+
+/* ==================== VIBRANT MULTI-LAYERED BACKGROUND ==================== */
+.ambient-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(135deg, #091330 0%, #0b1942 35%, #102a6b 70%, #171d54 100%);
+}
+
+/* Futuristic Subtle Tech Dot-Grid & Radial Vignette */
+.tech-grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(rgba(147, 197, 253, 0.22) 1.15px, transparent 1.15px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    background-size: 26px 26px, 78px 78px, 78px 78px;
+    mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.92) 30%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.92) 30%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+}
+
+.aurora-wave {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(80px);
+    mix-blend-mode: screen;
+    will-change: transform;
+}
+
+.orb-lime {
+    width: 460px;
+    height: 460px;
+    background: radial-gradient(circle, rgba(163, 230, 53, 0.52) 0%, rgba(52, 211, 153, 0.28) 50%, transparent 75%);
+    top: 8%;
+    left: -4%;
+    animation: floatAuroraOne 14s ease-in-out infinite alternate;
+}
+
+.orb-blue {
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.72) 0%, rgba(37, 99, 235, 0.35) 55%, transparent 78%);
+    bottom: -6%;
+    right: -5%;
+    animation: floatAuroraTwo 17s ease-in-out infinite alternate;
+}
+
+.orb-cyan {
+    width: 440px;
+    height: 440px;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.55) 0%, rgba(56, 189, 248, 0.24) 55%, transparent 78%);
+    top: 38%;
+    left: 52%;
+    animation: floatAuroraThree 15s ease-in-out infinite alternate;
+}
+
+.orb-violet {
+    width: 430px;
+    height: 430px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.58) 0%, rgba(99, 102, 241, 0.26) 55%, transparent 78%);
+    top: -8%;
+    right: 16%;
+    animation: floatAuroraFour 19s ease-in-out infinite alternate;
+}
+
+@keyframes floatAuroraOne {
+    0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate3d(90px, -40px, 0) scale(1.14) rotate(12deg); }
+    100% { transform: translate3d(40px, 75px, 0) scale(0.96) rotate(-8deg); }
+}
+
+@keyframes floatAuroraTwo {
+    0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate3d(-100px, -65px, 0) scale(1.16) rotate(-14deg); }
+    100% { transform: translate3d(-35px, 45px, 0) scale(0.95) rotate(10deg); }
+}
+
+@keyframes floatAuroraThree {
+    0% { transform: translate3d(-50%, -50%, 0) scale(0.92); }
+    50% { transform: translate3d(-32%, -68%, 0) scale(1.18); }
+    100% { transform: translate3d(-62%, -38%, 0) scale(1.02); }
+}
+
+@keyframes floatAuroraFour {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-75px, 85px, 0) scale(1.15); }
+}
+
+/* ==================== GLASSMORPHIC CARDS ==================== */
+.glass-card {
+    background: linear-gradient(155deg, rgba(23, 45, 104, 0.62) 0%, rgba(11, 25, 66, 0.78) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(147, 197, 253, 0.28);
+    box-shadow: 0 24px 60px rgba(4, 10, 32, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.glass-card-inner {
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-card-inner::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.18), transparent 55%),
+                radial-gradient(circle at 15% 85%, rgba(200, 245, 61, 0.08), transparent 50%);
+    pointer-events: none;
+}
+
+/* ==================== D-PAD BUTTONS ==================== */
+.dpad-btn {
+    background: linear-gradient(180deg, rgba(30, 58, 122, 0.68) 0%, rgba(16, 33, 78, 0.88) 100%);
+    border: 1px solid rgba(147, 197, 253, 0.25);
+    box-shadow: 0 10px 24px rgba(3, 7, 18, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.08s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    touch-action: manipulation;
+}
+
+.dpad-btn:hover {
+    border-color: rgba(200, 245, 61, 0.6);
+    background: linear-gradient(180deg, rgba(38, 72, 148, 0.8) 0%, rgba(20, 42, 96, 0.92) 100%);
+}
+
+.dpad-btn:active,
+.dpad-btn.is-active {
+    transform: scale(0.93);
+    border-color: #c8f53d;
+    background: linear-gradient(180deg, rgba(200, 245, 61, 0.3) 0%, rgba(132, 204, 22, 0.2) 100%);
+    box-shadow: 0 0 26px rgba(200, 245, 61, 0.42), inset 0 0 14px rgba(200, 245, 61, 0.22);
+}
+
+/* Center STOP Circle Button */
+.stop-circle-btn {
+    background: radial-gradient(circle at 35% 30%, #ff6b52 0%, #e11d48 100%);
+    border: 2px solid rgba(254, 205, 211, 0.5);
+    box-shadow: 0 0 30px rgba(244, 63, 94, 0.5), inset 0 2px 5px rgba(255, 255, 255, 0.32);
+    transition: transform 0.08s ease, box-shadow 0.12s ease;
+    touch-action: manipulation;
+}
+
+.stop-circle-btn:hover {
+    box-shadow: 0 0 36px rgba(244, 63, 94, 0.72), inset 0 2px 5px rgba(255, 255, 255, 0.38);
+}
+
+.stop-circle-btn:active,
+.stop-circle-btn.is-active {
+    transform: scale(0.91);
+    box-shadow: 0 0 42px rgba(240, 84, 60, 0.9);
+}
+
+/* Emergency Stop Full Bar */
+.estop-btn {
+    background: linear-gradient(90deg, #f43f5e 0%, #e11d48 50%, #f43f5e 100%);
+    background-size: 200% auto;
+    border: 1px solid rgba(254, 202, 202, 0.45);
+    box-shadow: 0 10px 28px rgba(225, 29, 72, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.08s ease, box-shadow 0.15s ease, background-position 0.3s ease;
+}
+
+.estop-btn:hover {
+    background-position: right center;
+    box-shadow: 0 12px 34px rgba(244, 63, 94, 0.58);
+}
+
+.estop-btn:active,
+.estop-btn.is-active {
+    transform: scale(0.98);
+    box-shadow: 0 0 38px rgba(244, 63, 94, 0.9);
+}
+
+/* Shake Animation for Error Banner */
+@keyframes shakeBanner {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+    animation: shakeBanner 0.35s ease-in-out;
+}
