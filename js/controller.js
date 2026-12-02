@@ -1,9 +1,10 @@
 lucide.createIcons();
 
-// ==================== OFFICIAL BBC MICRO:BIT UART UUIDS ====================
-const MICROBIT_UART_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const MICROBIT_RX_CHAR_UUID      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-const MICROBIT_TX_CHAR_UUID      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+// ==================== BLE UART UUIDS ====================
+const BLE_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const BLE_CHARACTERISTIC_WRITE = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const BLE_SERVICE_ALT = '0000ffe0-0000-1000-8000-00805f9b34fb';
+const BLE_CHARACTERISTIC_ALT = '0000ffe1-0000-1000-8000-00805f9b34fb';
 
 // Application State
 let bleDevice = null;
@@ -27,19 +28,52 @@ const COMMAND_NAMES = {
 };
 
 // ==================== WEB BLUETOOTH CONNECT / DISCONNECT ====================
+async function findBleUart(server) {
+    const profiles = [
+        { service: BLE_SERVICE_UUID, characteristic: BLE_CHARACTERISTIC_WRITE },
+        { service: BLE_SERVICE_ALT, characteristic: BLE_CHARACTERISTIC_ALT }
+    ];
+    const errors = [];
+
+    for (const profile of profiles) {
+        try {
+            const service = await server.getPrimaryService(profile.service);
+            const characteristics = await service.getCharacteristics();
+            const canWrite = characteristic =>
+                characteristic.properties.write || characteristic.properties.writeWithoutResponse;
+            const writable = characteristics.find(characteristic =>
+                characteristic.uuid.toLowerCase() === profile.characteristic && canWrite(characteristic)
+            ) || characteristics.find(canWrite);
+
+            if (!writable) {
+                throw new Error('Service ditemukan, tetapi characteristic tidak mendukung write.');
+            }
+
+            return { service, characteristics, writable };
+        } catch (error) {
+            errors.push(error.message);
+        }
+    }
+
+    throw new Error(`Service BLE UART tidak ditemukan. ${errors.join(' ')}`);
+}
+
 async function connectMicrobit() {
     if (!navigator.bluetooth) {
-        setFeedbackBanner('Error: Browser tidak mendukung Web Bluetooth. Gunakan Chrome atau Edge!', 'error');
+        const message = window.isSecureContext
+            ? 'Browser tidak mendukung Web Bluetooth. Gunakan Chrome atau Edge.'
+            : 'Web Bluetooth memerlukan HTTPS atau localhost. Buka halaman melalui server lokal atau HTTPS.';
+        setFeedbackBanner(`Error: ${message}`, 'error');
         return;
     }
 
     try {
         updateStatusUI('connecting', 'Status: Memindai...');
-        setFeedbackBanner('Pilih perangkat BBC micro:bit pada jendela pop-up browser...', 'info');
+        setFeedbackBanner('Pilih perangkat Bluetooth pada jendela pop-up browser...', 'info');
 
         bleDevice = await navigator.bluetooth.requestDevice({
-            filters: [{ namePrefix: 'BBC micro:bit' }],
-            optionalServices: [MICROBIT_UART_SERVICE_UUID]
+            acceptAllDevices: true,
+            optionalServices: [BLE_SERVICE_UUID, BLE_SERVICE_ALT]
         });
 
         bleDevice.addEventListener('gattserverdisconnected', handleDisconnected);
@@ -47,24 +81,11 @@ async function connectMicrobit() {
         updateStatusUI('connecting', 'Status: Menghubungkan...');
         bleServer = await bleDevice.gatt.connect();
 
-        const uartService = await bleServer.getPrimaryService(MICROBIT_UART_SERVICE_UUID);
-        const characteristics = await uartService.getCharacteristics();
-
-        writableCharacteristic = null;
-        notifyCharacteristic = null;
-
-        for (const char of characteristics) {
-            if (char.properties.write || char.properties.writeWithoutResponse) {
-                writableCharacteristic = char;
-            }
-            if (char.properties.notify) {
-                notifyCharacteristic = char;
-            }
-        }
-
-        if (!writableCharacteristic) {
-            writableCharacteristic = await uartService.getCharacteristic(MICROBIT_RX_CHAR_UUID);
-        }
+        const uart = await findBleUart(bleServer);
+        writableCharacteristic = uart.writable;
+        notifyCharacteristic = uart.characteristics.find(characteristic =>
+            characteristic.properties.notify
+        ) || null;
 
         if (notifyCharacteristic) {
             try {
@@ -75,12 +96,17 @@ async function connectMicrobit() {
         }
 
         isConnected = true;
-        const devName = bleDevice.name || 'BBC micro:bit';
+        const devName = bleDevice.name || 'Perangkat Bluetooth';
         updateStatusUI('connected', `Terhubung: ${devName}`, devName);
         setFeedbackBanner(`Berhasil terhubung ke ${devName}! Robot siap dikendalikan.`, 'success');
 
     } catch (err) {
         isConnected = false;
+        writableCharacteristic = null;
+        notifyCharacteristic = null;
+        if (bleDevice && bleDevice.gatt.connected) {
+            bleDevice.gatt.disconnect();
+        }
         updateStatusUI(isSimulationMode ? 'simulation' : 'disconnected');
         if (err.name === 'NotFoundError') {
             setFeedbackBanner('Pemindaian Bluetooth dibatalkan.', 'info');
@@ -207,6 +233,11 @@ function dispatchRobotCommand(cmd, isEmergency = false) {
         return false;
     }
 
+    if (isConnected && (!writableCharacteristic || !bleDevice || !bleDevice.gatt.connected)) {
+        setFeedbackBanner('Error: Characteristic BLE belum siap. Putuskan lalu hubungkan kembali perangkat.', 'error');
+        return false;
+    }
+
     const badge = document.getElementById('lastCmdBadge');
     const label = document.getElementById('lastCmdLabel');
     badge.textContent = cmd;
@@ -215,25 +246,36 @@ function dispatchRobotCommand(cmd, isEmergency = false) {
     if (isConnected && writableCharacteristic) {
         const encoder = new TextEncoder();
         const payload = encoder.encode(`${cmd}\n`);
+        const characteristic = writableCharacteristic;
 
-        gattWriteQueue = gattWriteQueue.then(async () => {
-            try {
-                if (writableCharacteristic.properties.writeWithoutResponse) {
-                    await writableCharacteristic.writeValueWithoutResponse(payload);
-                } else {
-                    await writableCharacteristic.writeValue(payload);
+        gattWriteQueue = gattWriteQueue
+            .then(async () => {
+                if (!bleDevice || !bleDevice.gatt.connected || writableCharacteristic !== characteristic) {
+                    throw new Error('Koneksi Bluetooth terputus sebelum perintah terkirim.');
                 }
-            } catch (err) {
-                setFeedbackBanner(`Gagal mengirim perintah "${cmd}": ${err.message}`, 'error');
-            }
-        });
 
-        setFeedbackBanner(
-            isEmergency
-                ? 'EMERGENCY STOP dikirim ke micro:bit! (S)'
-                : `Terkirim ke micro:bit: ${cmd} (${COMMAND_NAMES[cmd] || cmd})`,
-            isEmergency ? 'error' : 'success'
-        );
+                if (characteristic.properties.write && characteristic.writeValueWithResponse) {
+                    await characteristic.writeValueWithResponse(payload);
+                } else if (characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse) {
+                    await characteristic.writeValueWithoutResponse(payload);
+                } else if (characteristic.writeValue) {
+                    await characteristic.writeValue(payload);
+                } else {
+                    throw new Error('Browser tidak menyediakan metode untuk menulis ke characteristic ini.');
+                }
+            })
+            .then(() => {
+                setFeedbackBanner(
+                    isEmergency
+                        ? 'EMERGENCY STOP berhasil dikirim! (S)'
+                        : `Perintah berhasil dikirim: ${cmd} (${COMMAND_NAMES[cmd] || cmd})`,
+                    isEmergency ? 'error' : 'success'
+                );
+            })
+            .catch(error => {
+                console.error(`Gagal mengirim perintah "${cmd}" via Bluetooth:`, error);
+                setFeedbackBanner(`Gagal mengirim perintah "${cmd}": ${error.message}`, 'error');
+            });
     } else if (isSimulationMode) {
         setFeedbackBanner(
             isEmergency
@@ -316,55 +358,52 @@ function initControls() {
     stopBtn.addEventListener('mousedown', handleStopClick);
 }
 
-// ==================== KEYBOARD SHORTCUTS (WASD / ARROWS / SPACE / ESC) ====================
+// ==================== KEYBOARD SHORTCUTS ====================
 const activeKeys = new Set();
+const keyMap = {
+    ArrowUp: { id: 'btn-F', command: 'F' },
+    KeyW: { id: 'btn-F', command: 'F' },
+    ArrowDown: { id: 'btn-B', command: 'B' },
+    KeyS: { id: 'btn-B', command: 'B' },
+    ArrowLeft: { id: 'btn-L', command: 'L' },
+    KeyA: { id: 'btn-L', command: 'L' },
+    ArrowRight: { id: 'btn-R', command: 'R' },
+    KeyD: { id: 'btn-R', command: 'R' },
+    Space: { id: 'btn-S', command: 'S', emergency: true },
+    Escape: { command: 'S', emergency: true },
+    KeyX: { id: 'btn-S', command: 'S' },
+    KeyG: { command: 'G' },
+    KeyO: { command: 'O' },
+    KeyR: { command: 'O' }
+};
 
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (event) => {
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
-    const key = e.key.toLowerCase();
-    if (activeKeys.has(key)) return;
-    activeKeys.add(key);
+    const mapping = keyMap[event.code];
+    if (!mapping) return;
+    event.preventDefault();
+    if (activeKeys.has(event.code)) return;
+    activeKeys.add(event.code);
 
-    if (key === 'w' || key === 'arrowup') {
-        e.preventDefault();
-        document.getElementById('btn-F').classList.add('is-active');
-        dispatchRobotCommand('F');
-    } else if (key === 's' || key === 'arrowdown') {
-        e.preventDefault();
-        document.getElementById('btn-B').classList.add('is-active');
-        dispatchRobotCommand('B');
-    } else if (key === 'a' || key === 'arrowleft') {
-        e.preventDefault();
-        document.getElementById('btn-L').classList.add('is-active');
-        dispatchRobotCommand('L');
-    } else if (key === 'd' || key === 'arrowright') {
-        e.preventDefault();
-        document.getElementById('btn-R').classList.add('is-active');
-        dispatchRobotCommand('R');
-    } else if (e.code === 'Space' || e.key === 'Escape') {
-        e.preventDefault();
+    const button = mapping.id && document.getElementById(mapping.id);
+    if (button) button.classList.add('is-active');
+    if (mapping.emergency) {
         triggerEmergencyStop();
+    } else {
+        dispatchRobotCommand(mapping.command);
     }
 });
 
-window.addEventListener('keyup', (e) => {
-    const key = e.key.toLowerCase();
-    activeKeys.delete(key);
+window.addEventListener('keyup', (event) => {
+    const mapping = keyMap[event.code];
+    activeKeys.delete(event.code);
+    if (!mapping) return;
 
-    const keyToCmd = {
-        'w': 'F', 'arrowup': 'F',
-        's': 'B', 'arrowdown': 'B',
-        'a': 'L', 'arrowleft': 'L',
-        'd': 'R', 'arrowright': 'R'
-    };
-
-    const cmd = keyToCmd[key];
-    if (cmd) {
-        document.getElementById(`btn-${cmd}`).classList.remove('is-active');
-        if (holdToMoveAutoStop) {
-            dispatchRobotCommand('S');
-        }
+    const button = mapping.id && document.getElementById(mapping.id);
+    if (button) button.classList.remove('is-active');
+    if (['F', 'B', 'L', 'R'].includes(mapping.command) && holdToMoveAutoStop) {
+        dispatchRobotCommand('S');
     }
 });
 
