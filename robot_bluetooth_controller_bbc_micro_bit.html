@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
+   <script>
+    if (!sessionStorage.getItem("robot_auth_user")) {
+      window.location.replace("index.html");
+    }
+    function logoutUser() {
+      sessionStorage.removeItem("robot_auth_user");
+      window.location.href = "index.html";
+    }
+  </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Robot Controller — BBC micro:bit Web Bluetooth</title>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Robot Bluetooth Controller</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #0f172a, #090d16 70%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 1rem;
+    }
+
+    .aurora-bg .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.45;
+      z-index: 0;
+      animation: float 8s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      background: #2563eb;
+      top: -80px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 280px;
+      height: 280px;
+      background: #84cc16;
+      bottom: -60px;
+      right: -40px;
+      animation-delay: 2s;
+    }
+
+    @keyframes float {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(25px, 20px) scale(1.08); }
+    }
+
+    .login-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .login-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(132, 204, 22, 0.16);
+      color: #a3e635;
+      border: 1px solid rgba(163, 230, 53, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+    }
+
+    .login-header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .login-header p {
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+
+    .input-group {
+      margin-bottom: 1rem;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 0.4rem;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(2, 6, 23, 0.6);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #a3e635;
+    }
+
+    .error-msg {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .btn-primary, .btn-secondary {
+      width: 100%;
+      padding: 0.8rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .btn-primary {
+      background: #a3e635;
+      color: #090d16;
+      margin-bottom: 0.6rem;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 1.25rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <main class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="badge">BBC micro:bit</span>
+        <h1>Robot Controller</h1>
+        <p>Masuk untuk mengakses panel kendali Bluetooth</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="input-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Masukkan username" required autocomplete="off" />
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Masukkan password" required />
+        </div>
+
+        <div id="loginError" class="error-msg" hidden>
+          Username atau password salah!
+        </div>
+
+        <button type="submit" class="btn-primary">Masuk ke Controller</button>
+        <button type="button" id="btnDemo" class="btn-secondary">Isi Cepat Akun Demo</button>
+      </form>
+
+      <div class="login-footer">
+        <small>Akun Default: <b>admin</b> / <b>123456</b></small>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const USERS = [
+      { username: "admin", password: "123456" },
+      { username: "operator", password: "robot2026" }
+    ];
+
+    const CONTROLLER_PAGE = "robot_bluetooth_controller_bbc_micro_bit.html";
+
+    // Kalau sudah login, langsung lompat ke controller
+    if (sessionStorage.getItem("robot_auth_user")) {
+      window.location.replace(CONTROLLER_PAGE);
+    }
+
+    document.getElementById("btnDemo").addEventListener("click", () => {
+      document.getElementById("username").value = "admin";
+      document.getElementById("password").value = "123456";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const userVal = document.getElementById("username").value.trim();
+      const passVal = document.getElementById("password").value;
+      const errorBox = document.getElementById("loginError");
+
+      const validUser = USERS.find(
+        (u) => u.username === userVal && u.password === passVal
+      );
+
+      if (validUser) {
+        sessionStorage.setItem("robot_auth_user", validUser.username);
+        window.location.href = CONTROLLER_PAGE;
+      } else {
+        errorBox.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>
